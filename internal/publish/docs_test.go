@@ -51,7 +51,7 @@ func loadDocsInput(db *sql.DB, now time.Time) publish.DocsInput {
 	return publish.DocsInput{
 		Meta: publish.ProfileMeta{
 			SchemaVersion: schema.Version, ETLGitSHA: "abc123", SnapshotDate: "2026-06-08",
-			Runs: runs, Dataset: publish.DatasetMetadata(seededSnapshot, ""),
+			Runs: runs, Dataset: publish.DatasetMetadata(seededSnapshot, testDatasetVersion, ""),
 		},
 		Stations: stations,
 		Counts:   counts,

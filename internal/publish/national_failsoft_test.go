@@ -48,7 +48,7 @@ var _ = Describe("the copy-built national archives when a tabular source fails",
 
 	run := func(only ...string) *publish.Report {
 		GinkgoHelper()
-		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, SnapshotRoot: root, Now: fixedClock, Only: only}, rec.record)
+		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, SnapshotRoot: root, Now: fixedClock, Only: only}, rec.record)
 		Expect(err).NotTo(HaveOccurred())
 		return report
 	}

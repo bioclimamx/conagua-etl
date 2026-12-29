@@ -35,7 +35,7 @@ var _ = Describe("conagua-etl publish --only against an --out holding the other 
 		session := runPublishToExit(dbPath, out, "--state", "yuc", "--only", only)
 		Expect(session.ExitCode()).To(Equal(1))
 		stderr := string(session.Err.Contents())
-		Expect(stderr).To(ContainSubstring("  states=yuc  only=" + only + "  doi=none\n"))
+		Expect(stderr).To(ContainSubstring("  states=yuc  only=" + only + "  dataset-version=0.1  doi=none\n"))
 		Expect(stderr).To(ContainSubstring("error: out dir " + out + " holds entries this run does not produce: " +
 			foreign + " (remove them or use a fresh --out)\n"))
 		Expect(publishUnitLineRE.FindAllStringSubmatch(stderr, -1)).To(BeEmpty())

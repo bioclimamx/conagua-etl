@@ -12,6 +12,10 @@ import (
 	"github.com/bioclimamx/conagua-etl/internal/schema"
 )
 
+// testDatasetVersion is the dataset version the specs publish under when
+// the version is not what they are about.
+const testDatasetVersion = "0.1"
+
 func f64(v float64) *float64 { return &v }
 
 // openTempDB creates a fresh schema DB under the spec's temp dir through

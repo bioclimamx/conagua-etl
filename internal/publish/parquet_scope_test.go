@@ -61,7 +61,7 @@ var _ = Describe("Parquet twins as typed values against their CSV twins", func()
 		ids := seedTwoStates(db)
 		seedPower(db, ids)
 		var err error
-		entries, err = publish.ParquetEntries(ctx, db, yucatan)
+		entries, err = publish.ParquetEntries(ctx, db, yucatan, testDatasetVersion)
 		Expect(err).NotTo(HaveOccurred())
 		csvEntries = csvFolders(ctx, db, yucatan)
 	})
@@ -129,7 +129,7 @@ var _ = Describe("Parquet twins' row scope", func() {
 	})
 
 	It("writes, for a state whose one station has nothing keyed to it, a one-row stations file and nine schema-only files, each the twin of a header-only CSV", func() {
-		entries, err := publish.ParquetEntries(ctx, db, zacatecas)
+		entries, err := publish.ParquetEntries(ctx, db, zacatecas, testDatasetVersion)
 		Expect(err).NotTo(HaveOccurred())
 		csvEntries := csvFolders(ctx, db, zacatecas)
 
@@ -167,7 +167,7 @@ var _ = Describe("Parquet twins' row scope", func() {
 	})
 
 	It("carries, in the bulk daily files, only the stations and cells that have rows, in unit then key order — one with none contributes no row and no error", func() {
-		entries, err := publish.ParquetEntries(ctx, db, yucatan)
+		entries, err := publish.ParquetEntries(ctx, db, yucatan, testDatasetVersion)
 		Expect(err).NotTo(HaveOccurred())
 		csvEntries := csvFolders(ctx, db, yucatan)
 

@@ -146,10 +146,18 @@ conagua-etl power --db ./bioclima.db --temporal daily
 sqlite3 "file:bioclima.db?mode=ro" "VACUUM INTO 'bioclima-qc.db'"
 conagua-etl validate --db ./bioclima-qc.db --report ./validate-report.html
 
-# 5. Build the deposit (~1 h) into a new, empty directory. --doi is the DOI
-#    reserved on the Zenodo draft the deposit will be uploaded to.
-conagua-etl publish --db ./bioclima.db --out ./deposit --doi 10.5281/zenodo.NNNNNNN
+# 5. Build the deposit (~1 h) into a new, empty directory. --dataset-version is
+#    the version of the dataset you are building; --doi is the DOI reserved on
+#    the Zenodo draft the deposit will be uploaded to.
+conagua-etl publish --db ./bioclima.db --out ./deposit \
+  --dataset-version 0.N.N --doi 10.5281/zenodo.NNNNNNN
 ```
+
+`--dataset-version` is required and has no default. It is the version of the
+dataset, not of this program: two or three dot-separated numbers, such as
+`0.1.1`, without a leading `v`. A data refresh is a new version. It is written
+into the citation, the metadata files, every station profile and every Parquet
+file.
 
 Reserve the DOI on the Zenodo draft first (Zenodo shows it before
 publishing) and pass it bare. It is written into the citation,
@@ -166,7 +174,8 @@ back to the local root.
 
 To try the pipeline without the full archive, restrict it:
 `pull --state tlax`, then `ingest`, `power --max-cells 5`, and
-`publish --state tlax`.
+`publish --state tlax --dataset-version 0.0.0` (any valid version will do for
+a trial that is never deposited).
 
 ### Exit codes
 

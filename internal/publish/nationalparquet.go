@@ -21,8 +21,9 @@ import (
 // cell id checked as a path segment as the state builders check it;
 // every row set streams at write time a row group at a time, so the
 // national daily tables run in the same bounded memory as a state's
-// whatever their length. Parquet files are not progress units.
-func NationalParquetEntries(ctx context.Context, db *sql.DB) ([]archive.Entry, error) {
+// whatever their length. Every footer names datasetVersion. Parquet files
+// are not progress units.
+func NationalParquetEntries(ctx context.Context, db *sql.DB, datasetVersion string) ([]archive.Entry, error) {
 	stations, err := loadStations(ctx, db, nationalScope)
 	if err != nil {
 		return nil, err
@@ -31,5 +32,5 @@ func NationalParquetEntries(ctx context.Context, db *sql.DB) ([]archive.Entry, e
 	if err != nil {
 		return nil, err
 	}
-	return parquetEntriesAt(ctx, db, nationalScope, stations, cells), nil
+	return parquetEntriesAt(ctx, db, nationalScope, datasetVersion, stations, cells), nil
 }

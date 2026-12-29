@@ -122,7 +122,7 @@ func checkVersion(db *sql.DB) (current int, err error) {
 }
 
 // stampVersion records Version in the database header as
-// PRAGMA user_version: the conagua-site exporter
+// PRAGMA user_version: the website exporter
 // and publish's manifest read the schema version from the file rather
 // than parsing the DDL header. Writer opens only — a read-only
 // connection cannot write the header, and OpenReadOnly never tries.

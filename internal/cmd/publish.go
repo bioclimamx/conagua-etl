@@ -18,18 +18,23 @@ import (
 )
 
 var (
-	publishDBFlag    string
-	publishOutFlag   string
-	publishStateFlag []string
-	publishOnlyFlag  []string
-	publishDOIFlag   string
+	publishDBFlag             string
+	publishOutFlag            string
+	publishStateFlag          []string
+	publishOnlyFlag           []string
+	publishDatasetVersionFlag string
+	publishDOIFlag            string
 )
 
 var publishCmd = &cobra.Command{
 	Use:   "publish",
 	Short: "Build the Zenodo release artifacts from the database",
-	Long: "Builds the citable Bioclima dataset — the Zenodo v0.1 deposit — from\n" +
-		"the SQLite database into a deposit-ready directory.\n\n" +
+	Long: "Builds the citable Bioclima dataset — a Zenodo deposit — from the\n" +
+		"SQLite database into a deposit-ready directory.\n\n" +
+		"--dataset-version is required in every run, partial ones included. It\n" +
+		"is the version of the dataset being built, not of this program, and\n" +
+		"has no default: the files state it, and they cannot be corrected once\n" +
+		"published.\n\n" +
 		"Resolves the snapshot from the latest complete ingest run, then runs\n" +
 		"the gate: the read-only integrity checks the deposit is conditioned on\n" +
 		"— implausible station coordinates (bbox), any ingest or power run\n" +
@@ -161,7 +166,8 @@ var publishCmd = &cobra.Command{
 		"directory holds.\n\n" +
 		"Exit codes: 0 clean completion; 2 when the run completed but one or\n" +
 		"more artifacts failed (degraded — see the report); 1 on a run-level\n" +
-		"failure (an unknown or out-of-scope group, no complete ingest run,\n" +
+		"failure (a missing or malformed --dataset-version, an --only group\n" +
+		"that is unknown or out of the run's scope, no complete ingest run,\n" +
 		"the gate refusing the database on an error-severity finding, a\n" +
 		"missing snapshot directory for the raw group, an unknown state, a\n" +
 		"foreign entry in --out, a provenance integrity signal, a binary\n" +
@@ -178,6 +184,10 @@ func init() {
 			"writable; the database file itself is never written by publish.")
 	f.StringVar(&publishOutFlag, "out", "./build/publish",
 		"Deposit-ready output directory (created if absent).")
+	f.StringVar(&publishDatasetVersionFlag, "dataset-version", "",
+		"Required. The version of the dataset this deposit is: two or three dot-separated numbers (e.g. 0.1.1), "+
+			"no leading \"v\". A data refresh is a new version. Written into the citation, CITATION.cff, "+
+			"manifest.json, the docs, every profile and every Parquet file.")
 	f.StringVar(&publishDOIFlag, "doi", "",
 		"The deposit's DOI, bare (e.g. 10.5281/zenodo.1234567): the DOI reserved on the Zenodo draft the "+
 			"deposit will be uploaded to. Written into the citation, CITATION.cff, manifest.json and every "+
@@ -258,6 +268,9 @@ func runPublish(cmd *cobra.Command, _ []string) error {
 	if err := checkBuildProvenance(stderr, revision, modified); err != nil {
 		return err
 	}
+	if err := publish.ValidateDatasetVersion(publishDatasetVersionFlag); err != nil {
+		return fmt.Errorf("--dataset-version: %w", err)
+	}
 	if err := publish.ValidateDOI(publishDOIFlag); err != nil {
 		return fmt.Errorf("--doi: %w", err)
 	}
@@ -278,9 +291,9 @@ func runPublish(cmd *cobra.Command, _ []string) error {
 	}
 	defer db.Close() //nolint:errcheck // teardown close; the run's outcome is already determined
 
-	fprintf(stderr, "db=%s (read-only)  out=%s  root=%s  states=%s  only=%s  doi=%s\n",
+	fprintf(stderr, "db=%s (read-only)  out=%s  root=%s  states=%s  only=%s  dataset-version=%s  doi=%s\n",
 		publishDBFlag, publishOutFlag, snapshotRootFlag, selection(publishStateFlag), selection(publishOnlyFlag),
-		doiLabel(publishDOIFlag))
+		publishDatasetVersionFlag, doiLabel(publishDOIFlag))
 
 	renderer := newPublishLog(stderr)
 	report, runErr := publish.Run(ctx, db, publish.Options{
@@ -291,8 +304,9 @@ func runPublish(cmd *cobra.Command, _ []string) error {
 		// The revision the guard vouched for above — the same value
 		// buildGitSHA returns, read once so the stamp and the check can
 		// never disagree.
-		ETLGitSHA: revision,
-		DOI:       publishDOIFlag,
+		ETLGitSHA:      revision,
+		DatasetVersion: publishDatasetVersionFlag,
+		DOI:            publishDOIFlag,
 	}, renderer.event)
 
 	// The report prints on every path that produced one — a run-level

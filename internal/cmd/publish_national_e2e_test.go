@@ -265,7 +265,7 @@ var _ = Describe("conagua-etl publish end-to-end, the full run", func() {
 			Expect(fileSHA(dbPath)).To(Equal(dbSHA))
 
 			stderr := string(session.Err.Contents())
-			Expect(stderr).To(ContainSubstring("db=" + dbPath + " (read-only)  out=" + out + "  root=" + root + "  states=all  only=all  doi=none\n"))
+			Expect(stderr).To(ContainSubstring("db=" + dbPath + " (read-only)  out=" + out + "  root=" + root + "  states=all  only=all  dataset-version=0.1  doi=none\n"))
 			Expect(stderr).NotTo(ContainSubstring("FAIL"))
 			// Per state, the tabular archive's units then the JSON one's;
 			// then the national archives' in build order.

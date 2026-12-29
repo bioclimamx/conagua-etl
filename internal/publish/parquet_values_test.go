@@ -111,7 +111,7 @@ var _ = Describe("Parquet twins' values by column class", func() {
 			int64(math.MaxInt64), int64(math.MinInt64), ids["conv/3101"])
 
 		var err error
-		entries, err = publish.ParquetEntries(ctx, db, yucatan)
+		entries, err = publish.ParquetEntries(ctx, db, yucatan, testDatasetVersion)
 		Expect(err).NotTo(HaveOccurred())
 		conagua, err := publish.ConaguaEntries(ctx, db, yucatan, nil)
 		Expect(err).NotTo(HaveOccurred())

@@ -81,7 +81,7 @@ var _ = Describe("the out-dir discipline across groups", func() {
 
 	run := func(states, only []string) (*publish.Report, error) {
 		return publish.Run(context.Background(), db,
-			publish.Options{OutDir: out, States: states, Only: only, Now: fixedClock}, nil)
+			publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, States: states, Only: only, Now: fixedClock}, nil)
 	}
 
 	// snapshotDir reads every file of the out dir, so a refused run can be

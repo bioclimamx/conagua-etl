@@ -16,13 +16,13 @@ import (
 // snapshot, the runs loaded before the state loop, and the dataset
 // identity. Run builds it once and every station shares it, so the
 // profiles of one deposit cannot disagree on their provenance.
-func newProfileMeta(gitSHA string, snapshot time.Time, runs Runs, doi string) ProfileMeta {
+func newProfileMeta(gitSHA string, snapshot time.Time, runs Runs, version, doi string) ProfileMeta {
 	return ProfileMeta{
 		SchemaVersion: schema.Version,
 		ETLGitSHA:     gitSHA,
 		SnapshotDate:  snapshot.Format(snapshotDateLayout),
 		Runs:          runs,
-		Dataset:       DatasetMetadata(snapshot, doi),
+		Dataset:       DatasetMetadata(snapshot, version, doi),
 	}
 }
 

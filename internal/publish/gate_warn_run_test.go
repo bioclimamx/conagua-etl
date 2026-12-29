@@ -43,6 +43,7 @@ var _ = Describe("Run under warn-only findings and refusal into an existing out 
 		opts.OutDir = out
 		opts.Now = fixedClock
 		opts.ETLGitSHA = "abc123"
+		opts.DatasetVersion = testDatasetVersion
 		return publish.Run(context.Background(), db, opts, rec.record)
 	}
 

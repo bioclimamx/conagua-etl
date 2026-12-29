@@ -60,7 +60,7 @@ func expectProvenanceGuard(bin string) {
 	dbPath := filepath.Join(dir, "absent.db")
 	out := filepath.Join(dir, "deposit")
 
-	session, err := gexec.Start(exec.Command(bin, "publish", "--db", dbPath, "--out", out), GinkgoWriter, GinkgoWriter)
+	session, err := gexec.Start(exec.Command(bin, "publish", "--db", dbPath, "--out", out, "--dataset-version", "0.1"), GinkgoWriter, GinkgoWriter)
 	ExpectWithOffset(1, err).NotTo(HaveOccurred())
 	EventuallyWithOffset(1, session, 30*time.Second).Should(gexec.Exit(1))
 	stdout, stderr := string(session.Out.Contents()), string(session.Err.Contents())

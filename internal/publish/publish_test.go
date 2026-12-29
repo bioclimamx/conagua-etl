@@ -130,6 +130,7 @@ var _ = Describe("Run", func() {
 		if opts.Now == nil {
 			opts.Now = fixedClock
 		}
+		opts.DatasetVersion = testDatasetVersion
 		return publish.Run(context.Background(), db, opts, rec.record)
 	}
 
@@ -177,7 +178,7 @@ var _ = Describe("Run", func() {
 
 		runs, err := publish.LoadRuns(context.Background(), db)
 		Expect(err).NotTo(HaveOccurred())
-		entries, units, err := publish.TabularEntries(context.Background(), db, yucatan, runs, GinkgoT().TempDir(), nil)
+		entries, units, err := publish.TabularEntries(context.Background(), db, yucatan, runs, testDatasetVersion, GinkgoT().TempDir(), nil)
 		Expect(err).NotTo(HaveOccurred())
 		// Two daily files per station, none per cell (no station has
 		// one), and the state database.
@@ -258,7 +259,7 @@ var _ = Describe("Run", func() {
 		Expect(got.ETLGitSHA).To(Equal("abc123"))
 		Expect(got.GeneratedAt).To(Equal("2026-08-29T12:34:56Z"))
 		Expect(got.SnapshotDate).To(Equal("2026-06-08"))
-		Expect(got.Dataset).To(Equal(publish.DatasetMetadata(seededSnapshot, "")))
+		Expect(got.Dataset).To(Equal(publish.DatasetMetadata(seededSnapshot, testDatasetVersion, "")))
 		Expect(got.States).To(Equal([]publish.ManifestState{
 			{Code: "AGS", Name: "Aguascalientes", Artifacts: []string{"ags-tabular.zip", "ags-json.zip"}},
 			{Code: "YUC", Name: "Yucatán", Artifacts: []string{"yuc-tabular.zip", "yuc-json.zip"}},
@@ -437,7 +438,7 @@ var _ = Describe("Run", func() {
 
 	It("stamps generated_at from the wall clock when Now is nil", func() {
 		before := time.Now().UTC().Truncate(time.Second)
-		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, Only: stateGroups}, nil)
+		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Only: stateGroups}, nil)
 		Expect(err).NotTo(HaveOccurred())
 		stamp, err := time.Parse(time.RFC3339, readManifest(out).GeneratedAt)
 		Expect(err).NotTo(HaveOccurred())
@@ -516,7 +517,7 @@ var _ = Describe("Run", func() {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 		var events []publish.ProgressEvent
-		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, Now: fixedClock, Only: stateGroups},
+		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Now: fixedClock, Only: stateGroups},
 			func(ev publish.ProgressEvent) {
 				events = append(events, ev)
 				if ev.Unit == "" && ev.Rule == "" {
@@ -542,7 +543,7 @@ var _ = Describe("Run", func() {
 	It("aborts when cancellation surfaces from inside an archive write, counting the casualty", func() {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
-		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, Now: fixedClock, Only: stateGroups},
+		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Now: fixedClock, Only: stateGroups},
 			func(ev publish.ProgressEvent) {
 				if ev.Artifact == "yuc-tabular.zip" && ev.Unit == "conagua/daily_observations/yuc/daily-31001.csv" {
 					cancel()
@@ -659,7 +660,7 @@ var _ = Describe("Run", func() {
 		// A writer that slips a file in mid-run: the only way the
 		// deposit-ready invariant can break once the pre-flight passed.
 		var planted bool
-		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, Now: fixedClock, Only: stateGroups},
+		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Now: fixedClock, Only: stateGroups},
 			func(ev publish.ProgressEvent) {
 				if ev.Unit == "" && ev.Rule == "" && !planted {
 					planted = true

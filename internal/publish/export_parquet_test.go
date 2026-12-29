@@ -16,8 +16,9 @@ var (
 	ParquetSchema = parquetSchema
 )
 
-// ParquetTableEntry builds one Parquet entry over a single bound query.
+// ParquetTableEntry builds one Parquet entry over a single bound query,
+// stamped as dataset version 0.1.
 func ParquetTableEntry(ctx context.Context, db *sql.DB, path string, spec FileSpec, query string, args ...any,
 ) archive.Entry {
-	return parquetEntry(ctx, path, spec, querySource(db, boundQuery{query: query, args: args}))
+	return parquetEntry(ctx, path, spec, "0.1", querySource(db, boundQuery{query: query, args: args}))
 }

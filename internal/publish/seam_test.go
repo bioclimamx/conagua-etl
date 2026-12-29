@@ -88,7 +88,7 @@ var _ = Describe("Run against the bytes on disk", func() {
 		out := filepath.Join(GinkgoT().TempDir(), "publish")
 		rec := &recorder{}
 
-		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, Now: fixedClock, Only: stateGroups}, rec.record)
+		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Now: fixedClock, Only: stateGroups}, rec.record)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(report.Artifacts).To(HaveLen(4))
 
@@ -130,7 +130,7 @@ var _ = Describe("manifest.json key contract", func() {
 		root := GinkgoT().TempDir()
 		seedRawSnapshot(root)
 		out := filepath.Join(GinkgoT().TempDir(), "publish")
-		_, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, SnapshotRoot: root, Now: fixedClock}, nil)
+		_, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, SnapshotRoot: root, Now: fixedClock}, nil)
 		Expect(err).NotTo(HaveOccurred())
 		data, err := os.ReadFile(filepath.Join(out, "manifest.json"))
 		Expect(err).NotTo(HaveOccurred())
@@ -237,7 +237,7 @@ var _ = Describe("the 32-state catalog through LoadStates and Run", func() {
 		seedRawSnapshot(root)
 		out := filepath.Join(GinkgoT().TempDir(), "publish")
 
-		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, SnapshotRoot: root, Now: fixedClock}, nil)
+		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, SnapshotRoot: root, Now: fixedClock}, nil)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(report.Failed).To(BeZero())
 		// 64 per-state archives, then the five deposit-wide ones in build

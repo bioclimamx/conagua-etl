@@ -1,4 +1,4 @@
-// Package publish is the export layer that builds the Zenodo v0.1
+// Package publish is the export layer that builds the Zenodo
 // release artifacts from a bioclima.db opened read-only. It owns
 // everything the per-file spec derives from schema.sql without touching
 // the DDL: the per-file column specs (export rename map + fixed

@@ -32,7 +32,7 @@ func edgeInput(now time.Time, power []publish.PowerRunRef) publish.DocsInput {
 		Meta: publish.ProfileMeta{
 			SchemaVersion: schema.Version, ETLGitSHA: "abc123", SnapshotDate: "2026-07-18",
 			Runs:    publish.Runs{Ingest: []publish.IngestRunRef{}, Power: power},
-			Dataset: publish.DatasetMetadata(time.Date(2026, 7, 18, 0, 0, 0, 0, time.UTC), ""),
+			Dataset: publish.DatasetMetadata(time.Date(2026, 7, 18, 0, 0, 0, 0, time.UTC), testDatasetVersion, ""),
 		},
 		Stations: 5524,
 		States:   []publish.State{yucatan},

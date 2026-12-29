@@ -55,7 +55,7 @@ var _ = Describe("conagua-etl publish --only over the deposit-wide groups", func
 		session := runPublishToExit(dbPath, out, "--state", "yuc", "--only", "json,TABULAR", "--only", "Json")
 		Expect(session.ExitCode()).To(Equal(0))
 		stderr := string(session.Err.Contents())
-		Expect(stderr).To(ContainSubstring("  states=yuc  only=json,TABULAR,Json  doi=none\n"))
+		Expect(stderr).To(ContainSubstring("  states=yuc  only=json,TABULAR,Json  dataset-version=0.1  doi=none\n"))
 		artifacts := publishArtifactLineRE.FindAllStringSubmatch(stderr, -1)
 		Expect(artifacts).To(HaveLen(2))
 		Expect(artifacts[0][1:3]).To(Equal([]string{"ok", "yuc-tabular.zip"}))

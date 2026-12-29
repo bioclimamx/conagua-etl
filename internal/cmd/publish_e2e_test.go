@@ -1655,10 +1655,11 @@ func expectStateDB(entries []zipEntry, srcPath, slug, code string) {
 	ExpectWithOffset(1, queryInt(got, `SELECT COUNT(*) FROM power_runs WHERE status = 'aborted'`)).To(Equal(1))
 }
 
-// startPublish launches the verb on dbPath into out and returns the
-// live session; the caller decides how it ends.
+// startPublish launches the verb on dbPath into out, as dataset version
+// 0.1 unless extra passes its own --dataset-version (the last one wins),
+// and returns the live session; the caller decides how it ends.
 func startPublish(dbPath, out string, extra ...string) *gexec.Session {
-	args := append([]string{"publish", "--db", dbPath, "--out", out}, extra...)
+	args := append([]string{"publish", "--db", dbPath, "--out", out, "--dataset-version", "0.1"}, extra...)
 	session, err := gexec.Start(exec.Command(binPath, args...), GinkgoWriter, GinkgoWriter)
 	ExpectWithOffset(2, err).NotTo(HaveOccurred())
 	return session
@@ -1814,7 +1815,7 @@ var _ = Describe("conagua-etl publish end-to-end", func() {
 			Expect(fileSHA(dbPath)).To(Equal(dbSHA))
 
 			stderr := string(session.Err.Contents())
-			Expect(stderr).To(ContainSubstring("db=" + dbPath + " (read-only)  out=" + firstOut + "  root=./snapshots  states=yuc  only=all  doi=none\n"))
+			Expect(stderr).To(ContainSubstring("db=" + dbPath + " (read-only)  out=" + firstOut + "  root=./snapshots  states=yuc  only=all  dataset-version=0.1  doi=none\n"))
 			Expect(stderr).NotTo(ContainSubstring("FAIL"))
 			// The gate's lines come first, one per rule in execution order,
 			// every one ok: the seed's two stations without coordinates are
@@ -2197,7 +2198,7 @@ var _ = Describe("conagua-etl publish end-to-end", func() {
 			Expect(fileSHA(dbPath)).To(Equal(dbSHA))
 
 			stderr := string(session.Err.Contents())
-			Expect(stderr).To(ContainSubstring("  states=yuc  only=json  doi=none\n"))
+			Expect(stderr).To(ContainSubstring("  states=yuc  only=json  dataset-version=0.1  doi=none\n"))
 			expectUnitLines(publishUnitLineRE.FindAllStringSubmatch(stderr, -1), "yuc-json.zip", wantYucJSONUnits, len(wantYucJSONUnits))
 			artifacts := publishArtifactLineRE.FindAllStringSubmatch(stderr, -1)
 			Expect(artifacts).To(HaveLen(1))
@@ -2224,7 +2225,7 @@ var _ = Describe("conagua-etl publish end-to-end", func() {
 			Expect(session.ExitCode()).To(Equal(0))
 
 			stderr := string(session.Err.Contents())
-			Expect(stderr).To(ContainSubstring("  states=yuc  only=Tabular  doi=none\n"))
+			Expect(stderr).To(ContainSubstring("  states=yuc  only=Tabular  dataset-version=0.1  doi=none\n"))
 			expectUnitLines(publishUnitLineRE.FindAllStringSubmatch(stderr, -1), "yuc-tabular.zip", wantYucUnits, len(wantYucUnits))
 			Expect(publishArtifactLineRE.FindAllStringSubmatch(stderr, -1)).To(HaveLen(1))
 			Expect(string(session.Out.Contents())).To(ContainSubstring("  groups               : tabular\n"))

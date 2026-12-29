@@ -72,7 +72,7 @@ var _ = Describe("the Yucatán tabular archive across the scope refactor", func(
 		seedRuns(db)
 		runs, err := publish.LoadRuns(ctx, db)
 		Expect(err).NotTo(HaveOccurred())
-		entries, units, err = publish.TabularEntries(ctx, db, yucatan, runs, GinkgoT().TempDir(), nil)
+		entries, units, err = publish.TabularEntries(ctx, db, yucatan, runs, testDatasetVersion, GinkgoT().TempDir(), nil)
 		Expect(err).NotTo(HaveOccurred())
 	})
 

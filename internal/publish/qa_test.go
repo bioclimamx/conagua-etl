@@ -93,7 +93,7 @@ func loadQAInputs(db *sql.DB) (publish.Runs, publish.TableCounts, []publish.Stat
 func qaMeta(gitSHA string, runs publish.Runs) publish.ProfileMeta {
 	return publish.ProfileMeta{
 		SchemaVersion: schema.Version, ETLGitSHA: gitSHA, SnapshotDate: "2026-06-08",
-		Runs: runs, Dataset: publish.DatasetMetadata(seededSnapshot, ""),
+		Runs: runs, Dataset: publish.DatasetMetadata(seededSnapshot, testDatasetVersion, ""),
 	}
 }
 

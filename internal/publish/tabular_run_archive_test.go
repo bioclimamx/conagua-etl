@@ -68,7 +68,7 @@ var _ = Describe("Run's tabular archives against TabularEntries", func() {
 	})
 
 	tabularOnly := func(dir string) publish.Options {
-		return publish.Options{OutDir: dir, Now: fixedClock, Only: []string{"tabular"}}
+		return publish.Options{OutDir: dir, DatasetVersion: testDatasetVersion, Now: fixedClock, Only: []string{"tabular"}}
 	}
 
 	It("lists, per state, exactly TabularEntries' paths in its order — CSV folders, the ten Parquet twins, the state database — each Parquet twin the entry's bytes, the database the entry's content, one unit event per unit", func() {
@@ -78,7 +78,7 @@ var _ = Describe("Run's tabular archives against TabularEntries", func() {
 		Expect(report.Artifacts).To(HaveLen(len(states)))
 
 		for i, st := range states {
-			entries, units, err := publish.TabularEntries(ctx, db, st, runs, GinkgoT().TempDir(), nil)
+			entries, units, err := publish.TabularEntries(ctx, db, st, runs, testDatasetVersion, GinkgoT().TempDir(), nil)
 			Expect(err).NotTo(HaveOccurred())
 			names, contents := tabularZip(out, st)
 			Expect(names).To(Equal(entryPaths(entries)), st.Code)

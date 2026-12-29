@@ -89,7 +89,7 @@ var _ = Describe("national order across interleaving states", func() {
 		seedInterleaved(db, ids)
 		out = filepath.Join(GinkgoT().TempDir(), "publish")
 		rec = &recorder{}
-		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, Now: fixedClock,
+		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Now: fixedClock,
 			Only: []string{"tabular", "national-csv", "national-parquet"}}, rec.record)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(report.Failed).To(BeZero())

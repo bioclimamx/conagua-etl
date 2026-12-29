@@ -51,7 +51,7 @@ func readmeOver(states []State) string {
 	in := DocsInput{
 		Meta: ProfileMeta{
 			SchemaVersion: schema.Version, ETLGitSHA: "abc123", SnapshotDate: plannedSnapshot,
-			Dataset: DatasetMetadata(time.Date(2026, 7, 18, 0, 0, 0, 0, time.UTC), ""),
+			Dataset: DatasetMetadata(time.Date(2026, 7, 18, 0, 0, 0, 0, time.UTC), "0.1", ""),
 		},
 		States: states,
 		Now:    time.Date(2026, 8, 30, 0, 0, 0, 0, time.UTC),

@@ -94,7 +94,7 @@ var _ = Describe("Run's JSON archives against the three builders", func() {
 		out = filepath.Join(GinkgoT().TempDir(), "publish")
 		rec = &recorder{}
 		report, err = publish.Run(context.Background(), db,
-			publish.Options{OutDir: out, ETLGitSHA: "abc123", Now: fixedClock, Only: stateGroups}, rec.record)
+			publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, ETLGitSHA: "abc123", Now: fixedClock, Only: stateGroups}, rec.record)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(report.Failed).To(BeZero())
 		Expect(report.Artifacts).To(HaveLen(6))

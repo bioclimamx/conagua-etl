@@ -51,7 +51,7 @@ func dictionaryMeta() publish.ProfileMeta {
 		SchemaVersion: schema.Version,
 		ETLGitSHA:     "0123abcd",
 		SnapshotDate:  "2026-07-18",
-		Dataset:       publish.DatasetMetadata(time.Date(2026, 7, 18, 0, 0, 0, 0, time.UTC), ""),
+		Dataset:       publish.DatasetMetadata(time.Date(2026, 7, 18, 0, 0, 0, 0, time.UTC), testDatasetVersion, ""),
 	}
 }
 

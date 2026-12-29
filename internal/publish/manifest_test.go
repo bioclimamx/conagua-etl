@@ -11,6 +11,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -287,7 +288,7 @@ var _ = Describe("RunLabel", func() {
 
 var _ = Describe("DatasetMetadata", func() {
 	It("carries the BioclimaMX title, v0.1, CC-BY-4.0, the settled personal creator with ORCID, and the citation", func() {
-		Expect(publish.DatasetMetadata(seededSnapshot, "")).To(Equal(publish.Dataset{
+		Expect(publish.DatasetMetadata(seededSnapshot, testDatasetVersion, "")).To(Equal(publish.Dataset{
 			Title:        "BioclimaMX Stations: Mexican Climate Station Records (CONAGUA), Augmented with NASA POWER",
 			Version:      "0.1",
 			License:      "CC-BY-4.0",
@@ -306,7 +307,7 @@ var _ = Describe("DatasetMetadata", func() {
 	})
 
 	It("omits the DOI clause while no DOI is baked in, and never stands a placeholder in for one", func() {
-		d := publish.DatasetMetadata(seededSnapshot, "")
+		d := publish.DatasetMetadata(seededSnapshot, testDatasetVersion, "")
 		Expect(d.DOI).To(BeEmpty())
 		Expect(d.SuggestedCitation).To(HaveSuffix("Version 0.1. Zenodo."))
 		Expect(d.SuggestedCitation).NotTo(ContainSubstring("DOI"))
@@ -316,8 +317,8 @@ var _ = Describe("DatasetMetadata", func() {
 
 	It("takes the citation year from the snapshot, never the clock", func() {
 		later := time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC)
-		Expect(publish.DatasetMetadata(later, "").SuggestedCitation).To(HavePrefix("Pablo Trinidad (2027). "))
-		Expect(publish.DatasetMetadata(later, "").SuggestedCitation).NotTo(ContainSubstring("2026"))
+		Expect(publish.DatasetMetadata(later, testDatasetVersion, "").SuggestedCitation).To(HavePrefix("Pablo Trinidad (2027). "))
+		Expect(publish.DatasetMetadata(later, testDatasetVersion, "").SuggestedCitation).NotTo(ContainSubstring("2026"))
 	})
 })
 
@@ -344,9 +345,67 @@ var _ = Describe("ValidateDOI", func() {
 	)
 })
 
+var _ = Describe("ValidateDatasetVersion", func() {
+	DescribeTable("accepts two or three dot-separated numbers",
+		func(version string) { Expect(publish.ValidateDatasetVersion(version)).To(Succeed()) },
+		Entry("two numbers", "0.1"),
+		Entry("three numbers", "0.1.1"),
+		Entry("a major release", "1.0"),
+		Entry("all zeros", "0.0.0"),
+		Entry("numbers of several digits", "10.20.305"),
+	)
+
+	It("refuses the empty value as missing, with an example", func() {
+		Expect(publish.ValidateDatasetVersion("")).To(MatchError(
+			"the dataset version is required (expected two or three dot-separated numbers, such as 0.1.1)"))
+	})
+
+	DescribeTable("refuses any other form, quoting the value",
+		func(version string) {
+			Expect(publish.ValidateDatasetVersion(version)).To(MatchError(fmt.Sprintf(
+				"%q is not a dataset version (expected two or three dot-separated numbers, such as 0.1.1)", version)))
+		},
+		Entry("a leading v", "v0.1"),
+		Entry("a leading V", "V0.1.1"),
+		Entry("one number", "1"),
+		Entry("four numbers", "0.1.1.1"),
+		Entry("a trailing dot", "0.1."),
+		Entry("a leading dot", ".1.1"),
+		Entry("an empty middle number", "0..1"),
+		Entry("a leading zero in the first number", "00.1"),
+		Entry("a leading zero in the second number", "0.01"),
+		Entry("a leading zero in the third number", "0.1.01"),
+		Entry("a pre-release suffix", "0.1-rc1"),
+		Entry("a build suffix", "0.1.1+2026"),
+		Entry("a sign", "0.-1"),
+		Entry("a letter", "0.x"),
+		Entry("a comma", "0,1"),
+		Entry("only a space", " "),
+		Entry("a leading space", " 0.1"),
+		Entry("a trailing space", "0.1 "),
+		Entry("an inner space", "0. 1"),
+		Entry("a trailing newline", "0.1\n"),
+		Entry("a second line", "0.1\n0.2"),
+		Entry("non-ASCII digits", "٠.١"),
+	)
+})
+
+var _ = Describe("DatasetMetadata with a version", func() {
+	DescribeTable("carries the version given, and closes the citation with it",
+		func(version string) {
+			d := publish.DatasetMetadata(seededSnapshot, version, "")
+			Expect(d.Version).To(Equal(version))
+			Expect(d.SuggestedCitation).To(Equal("Pablo Trinidad (2026). BioclimaMX Stations: Mexican Climate Station " +
+				"Records (CONAGUA), Augmented with NASA POWER. Version " + version + ". Zenodo."))
+		},
+		Entry("three numbers", "0.1.1"),
+		Entry("two numbers", "12.34"),
+	)
+})
+
 var _ = Describe("DatasetMetadata with a DOI", func() {
 	It("carries the DOI and closes the citation with it", func() {
-		d := publish.DatasetMetadata(seededSnapshot, "10.5281/zenodo.1234567")
+		d := publish.DatasetMetadata(seededSnapshot, testDatasetVersion, "10.5281/zenodo.1234567")
 		Expect(d.DOI).To(Equal("10.5281/zenodo.1234567"))
 		Expect(d.SuggestedCitation).To(Equal("Pablo Trinidad (2026). BioclimaMX Stations: Mexican Climate Station " +
 			"Records (CONAGUA), Augmented with NASA POWER. Version 0.1. Zenodo. DOI: 10.5281/zenodo.1234567"))
@@ -374,15 +433,15 @@ var _ = Describe("the dataset DOI in manifest.json", func() {
 	}
 
 	It("omits the doi key entirely while the DOI is empty", func() {
-		text, back := writeDataset(publish.DatasetMetadata(seededSnapshot, ""))
+		text, back := writeDataset(publish.DatasetMetadata(seededSnapshot, testDatasetVersion, ""))
 		Expect(text).NotTo(ContainSubstring(`"doi"`))
 		Expect(text).NotTo(ContainSubstring("placeholder"))
-		Expect(back).To(Equal(publish.DatasetMetadata(seededSnapshot, "")))
+		Expect(back).To(Equal(publish.DatasetMetadata(seededSnapshot, testDatasetVersion, "")))
 		Expect(back.DOI).To(BeEmpty())
 	})
 
 	It("round-trips the reserved DOI, in key order after version, once it is set", func() {
-		d := publish.DatasetMetadata(seededSnapshot, "")
+		d := publish.DatasetMetadata(seededSnapshot, testDatasetVersion, "")
 		d.DOI = "10.5281/zenodo.9999999"
 		d.SuggestedCitation += " DOI: " + d.DOI
 		text, back := writeDataset(d)
@@ -581,7 +640,7 @@ var _ = Describe("WriteManifest", func() {
 			ETLGitSHA:     "abc123",
 			GeneratedAt:   "2026-08-29T12:34:56Z",
 			SnapshotDate:  "2026-06-08",
-			Dataset:       publish.DatasetMetadata(seededSnapshot, ""),
+			Dataset:       publish.DatasetMetadata(seededSnapshot, testDatasetVersion, ""),
 			States: []publish.ManifestState{
 				{Code: "AGS", Name: "Aguascalientes", Artifacts: []string{}},
 				{Code: "YUC", Name: "Yucatán", Artifacts: []string{"yuc-tabular.zip"}},

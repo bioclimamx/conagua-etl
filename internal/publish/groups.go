@@ -226,7 +226,7 @@ func (g Group) entries(ctx context.Context, db *sql.DB, st State, runs Runs, met
 	)
 	switch g {
 	case GroupTabular:
-		entries, units, err = TabularEntries(ctx, db, st, runs, tmpDir, onUnit)
+		entries, units, err = TabularEntries(ctx, db, st, runs, meta.Dataset.Version, tmpDir, onUnit)
 	case GroupJSON:
 		entries, units, err = JSONEntries(ctx, db, st, runs, meta, onUnit)
 	default:

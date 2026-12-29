@@ -59,7 +59,7 @@ func folderEntries(db *sql.DB, st publish.State, runs publish.Runs, tmpDir strin
 	Expect(err).NotTo(HaveOccurred())
 	combined, err := publish.CombinedEntries(ctx, db, st, nil)
 	Expect(err).NotTo(HaveOccurred())
-	parquet, err := publish.ParquetEntries(ctx, db, st)
+	parquet, err := publish.ParquetEntries(ctx, db, st, testDatasetVersion)
 	Expect(err).NotTo(HaveOccurred())
 	all := slices.Concat(conagua, nasaPower, combined, parquet, publish.ProvenanceEntries(runs),
 		[]archive.Entry{publish.StateDBEntry(ctx, db, st, tmpDir)})
@@ -95,7 +95,7 @@ var _ = Describe("Run's archives against the folder builders", func() {
 	})
 
 	It("writes, per state, exactly the union of the six builders' entries, Path-sorted, each entry's bytes as its builder renders them", func() {
-		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, Now: fixedClock, Only: stateGroups}, rec.record)
+		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Now: fixedClock, Only: stateGroups}, rec.record)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(report.Failed).To(BeZero())
 		// Per state, the tabular archive then the JSON one.
@@ -133,7 +133,7 @@ var _ = Describe("Run's archives against the folder builders", func() {
 	})
 
 	It("holds the builders' unit folders and the state database to Run's unit events, per archive, in write order", func() {
-		_, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, Now: fixedClock, Only: stateGroups}, rec.record)
+		_, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Now: fixedClock, Only: stateGroups}, rec.record)
 		Expect(err).NotTo(HaveOccurred())
 		runs, err := publish.LoadRuns(context.Background(), db)
 		Expect(err).NotTo(HaveOccurred())
@@ -166,7 +166,7 @@ var _ = Describe("Run's archives against the folder builders", func() {
 	})
 
 	It("ships a state whose stations reference no cell with header-only nasa_power/ tables, no per-cell file, and an empty join context", func() {
-		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, Now: fixedClock, States: []string{"zac"}}, nil)
+		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Now: fixedClock, States: []string{"zac"}}, nil)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(report.Failed).To(BeZero())
 		Expect(report.Artifacts[0].Entries).To(Equal(11 + 10 + 1))
@@ -225,7 +225,7 @@ var _ = Describe("Run's archives against the folder builders", func() {
 		insertCell(db, bad, 21.0, -89.0)
 		insertStationCell(db, ids["conv/31002"], bad, 1.0)
 
-		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, Now: fixedClock, Only: stateGroups}, rec.record)
+		report, err := publish.Run(context.Background(), db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Now: fixedClock, Only: stateGroups}, rec.record)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(report.Failed).To(Equal(1))
 		Expect(report.TopLevelFiles).To(Equal(7))

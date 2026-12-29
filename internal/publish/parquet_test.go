@@ -169,7 +169,7 @@ var _ = Describe("ParquetEntries", func() {
 		ids = seedTwoStates(db)
 		seedPower(db, ids)
 		var err error
-		entries, err = publish.ParquetEntries(ctx, db, yucatan)
+		entries, err = publish.ParquetEntries(ctx, db, yucatan, testDatasetVersion)
 		Expect(err).NotTo(HaveOccurred())
 
 		conagua, err := publish.ConaguaEntries(ctx, db, yucatan, nil)
@@ -288,7 +288,7 @@ var _ = Describe("ParquetEntries", func() {
 		}
 		Expect(version).NotTo(BeEmpty())
 		Expect(pinnedCreatedBy).To(HaveSuffix("(build parquet-go-" + version + ")"))
-		Expect(pinnedCreatedBy).To(HavePrefix("conagua-etl version " + publish.DatasetVersion + "("))
+		Expect(pinnedCreatedBy).To(HavePrefix("conagua-etl version " + testDatasetVersion + "("))
 	})
 
 	It("stores a REAL as the nearest double of its decimal rounded to the fixed export precision, positive zero for a value that rounds to zero", func() {
@@ -377,7 +377,7 @@ var _ = Describe("ParquetEntries", func() {
 
 	It("writes a valid, readable file with the schema and zero rows for an empty table", func() {
 		empty := publish.State{Code: "NLE", Slug: "nle", Name: "Nuevo León"}
-		emptyEntries, err := publish.ParquetEntries(ctx, db, empty)
+		emptyEntries, err := publish.ParquetEntries(ctx, db, empty, testDatasetVersion)
 		Expect(err).NotTo(HaveOccurred())
 		for _, path := range parquetPaths() {
 			spec := parquetSpecs[path]
@@ -419,7 +419,7 @@ var _ = Describe("ParquetEntries", func() {
 
 	It("honours cancellation at write time", func() {
 		cancelCtx, cancel := context.WithCancel(ctx)
-		cancelable, err := publish.ParquetEntries(cancelCtx, db, yucatan)
+		cancelable, err := publish.ParquetEntries(cancelCtx, db, yucatan, testDatasetVersion)
 		Expect(err).NotTo(HaveOccurred())
 		cancel()
 		err = entryByPath(cancelable, "conagua/stations.parquet").Write(io.Discard)

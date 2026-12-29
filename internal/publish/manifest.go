@@ -18,8 +18,8 @@ import (
 
 // The dataset's fixed identity. Exported so every metadata artifact
 // (manifest.json, CITATION.cff, README, the Zenodo stub) states the
-// same title, version, license, and creator from one source; the DOI
-// is per deposit (Options.DOI).
+// same title, license, and creator from one source; the version and the
+// DOI are per deposit (Options.DatasetVersion, Options.DOI).
 const (
 	// DatasetTitle names the product under the BioclimaMX scheme,
 	// "BioclimaMX <product>", so the umbrella project's own name is not
@@ -29,9 +29,6 @@ const (
 	// the title: ten of the 31 POWER variables come from NASA CERES, and
 	// "NASA POWER" is the name the license obliges us to cite.
 	DatasetTitle = "BioclimaMX Stations: Mexican Climate Station Records (CONAGUA), Augmented with NASA POWER"
-	// DatasetVersion is the first release; a data refresh is a new
-	// version on the same concept DOI.
-	DatasetVersion = "0.1"
 	// DatasetLicense is the SPDX identifier of the compilation's license.
 	DatasetLicense = "CC-BY-4.0"
 	// DatasetCreatorGivenNames and DatasetCreatorFamilyNames are the
@@ -52,6 +49,29 @@ const (
 	// target format expects it.
 	DatasetCreatorORCID = "0009-0007-4050-494X"
 )
+
+// datasetVersionRE is the shape of a dataset version: two or three
+// dot-separated decimal numbers, none with a leading zero, so a version
+// has exactly one spelling.
+var datasetVersionRE = regexp.MustCompile(`^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){1,2}$`)
+
+// ValidateDatasetVersion accepts a plain dotted version of two or three
+// numbers, such as 0.1, 0.1.1 or 1.0. Unlike the DOI it has no empty
+// form: every deposit states its version, a data refresh is a new version
+// under the same concept DOI, and only the caller knows which one is being
+// built — so a missing value is refused rather than defaulted to a label
+// an earlier deposit already carries. A decorated value ("v0.1") is
+// refused rather than rewritten silently.
+func ValidateDatasetVersion(version string) error {
+	const form = "expected two or three dot-separated numbers, such as 0.1.1"
+	if version == "" {
+		return fmt.Errorf("the dataset version is required (%s)", form)
+	}
+	if !datasetVersionRE.MatchString(version) {
+		return fmt.Errorf("%q is not a dataset version (%s)", version, form)
+	}
+	return nil
+}
 
 // doiRE is the shape of a bare DOI: the 10. directory indicator, a
 // registrant code, a slash, and a suffix of the characters DOIs are
@@ -132,20 +152,21 @@ type Dataset struct {
 }
 
 // DatasetMetadata returns the dataset identity every metadata artifact
-// carries, with doi the deposit's DOI or "" for none. The suggested citation's year is the snapshot's year — the
+// carries, with version the deposit's version and doi its DOI or "" for
+// none. The suggested citation's year is the snapshot's year — the
 // data's own date, so the citation is the same on every rebuild of the
 // same DB and stays byte-reproducible wherever it rides; a
 // wall-clock year would drift across a New Year, a literal would go
 // stale silently.
-func DatasetMetadata(snapshot time.Time, doi string) Dataset {
+func DatasetMetadata(snapshot time.Time, version, doi string) Dataset {
 	return Dataset{
 		Title:             DatasetTitle,
-		Version:           DatasetVersion,
+		Version:           version,
 		DOI:               doi,
 		License:           DatasetLicense,
 		Creator:           DatasetCreator,
 		CreatorORCID:      DatasetCreatorORCID,
-		SuggestedCitation: suggestedCitation(snapshot.Year(), doi),
+		SuggestedCitation: suggestedCitation(snapshot.Year(), version, doi),
 	}
 }
 
@@ -153,9 +174,9 @@ func DatasetMetadata(snapshot time.Time, doi string) Dataset {
 // DOI clause exists only when a DOI is baked in: an unminted DOI is
 // left out of the sentence entirely rather than stood in for, so no
 // build can ship a placeholder where a reader expects an identifier.
-func suggestedCitation(year int, doi string) string {
+func suggestedCitation(year int, version, doi string) string {
 	cite := fmt.Sprintf("%s (%d). %s. Version %s. Zenodo.",
-		DatasetCreator, year, DatasetTitle, DatasetVersion)
+		DatasetCreator, year, DatasetTitle, version)
 	if doi == "" {
 		return cite
 	}
@@ -481,7 +502,7 @@ func buildManifest(opts Options, snapshot time.Time, generatedAt string, runs Ru
 		ETLGitSHA:       opts.ETLGitSHA,
 		GeneratedAt:     generatedAt,
 		SnapshotDate:    snapshot.Format(snapshotDateLayout),
-		Dataset:         DatasetMetadata(snapshot, opts.DOI),
+		Dataset:         DatasetMetadata(snapshot, opts.DatasetVersion, opts.DOI),
 		States:          states,
 		National:        national,
 		Runs:            runs,

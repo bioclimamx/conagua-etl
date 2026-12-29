@@ -38,7 +38,7 @@ func runMeta(db *sql.DB, gitSHA string) publish.ProfileMeta {
 	Expect(err).NotTo(HaveOccurred())
 	return publish.ProfileMeta{
 		SchemaVersion: schema.Version, ETLGitSHA: gitSHA, SnapshotDate: "2026-06-08",
-		Runs: runs, Dataset: publish.DatasetMetadata(seededSnapshot, ""),
+		Runs: runs, Dataset: publish.DatasetMetadata(seededSnapshot, testDatasetVersion, ""),
 	}
 }
 
@@ -252,6 +252,7 @@ var _ = Describe("Run with the JSON group", func() {
 		if opts.Now == nil {
 			opts.Now = fixedClock
 		}
+		opts.DatasetVersion = testDatasetVersion
 		return publish.Run(context.Background(), db, opts, rec.record)
 	}
 
@@ -331,7 +332,7 @@ var _ = Describe("Run with the JSON group", func() {
 				"power":  []any{"power-daily-1981-2026", "power-monthly-1981-2010"},
 			},
 			"license":            "CC-BY-4.0",
-			"suggested_citation": publish.DatasetMetadata(seededSnapshot, "").SuggestedCitation,
+			"suggested_citation": publish.DatasetMetadata(seededSnapshot, testDatasetVersion, "").SuggestedCitation,
 		}))
 		Expect(string(contents["combined/yuc/31001/profile.json"])).NotTo(ContainSubstring("generated"))
 	})

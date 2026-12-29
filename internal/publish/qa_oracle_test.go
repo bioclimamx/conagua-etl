@@ -681,7 +681,7 @@ var _ = Describe("QA report over a schema-only database with no runs", func() {
 
 		q, err := publish.LoadQA(context.Background(), db, "", runs, counts, gate, states)
 		Expect(err).NotTo(HaveOccurred())
-		meta := publish.ProfileMeta{SchemaVersion: schema.Version, Runs: runs, Dataset: publish.DatasetMetadata(time.Time{}, "")}
+		meta := publish.ProfileMeta{SchemaVersion: schema.Version, Runs: runs, Dataset: publish.DatasetMetadata(time.Time{}, testDatasetVersion, "")}
 		md := renderQA(q, meta)
 		Expect(renderQA(q, meta)).To(Equal(md))
 

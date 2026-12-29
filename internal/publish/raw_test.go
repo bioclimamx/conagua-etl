@@ -215,7 +215,7 @@ var _ = Describe("Run over a snapshot directory holding a foreign file", func() 
 		out := filepath.Join(GinkgoT().TempDir(), "publish")
 		rec := &recorder{}
 
-		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, SnapshotRoot: root, Now: fixedClock}, rec.record)
+		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, SnapshotRoot: root, Now: fixedClock}, rec.record)
 		Expect(err).NotTo(HaveOccurred())
 		// The README states which raw files are not CONAGUA data, so a
 		// snapshot it cannot read fails it too, with the same reason.
@@ -291,7 +291,7 @@ var _ = Describe("RawHTMLPages", func() {
 		seedPower(db, ids)
 		seedRuns(db)
 		out := filepath.Join(GinkgoT().TempDir(), "publish")
-		_, err := publish.Run(ctx, db, publish.Options{OutDir: out, SnapshotRoot: root, Now: fixedClock,
+		_, err := publish.Run(ctx, db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, SnapshotRoot: root, Now: fixedClock,
 			Only: []string{string(publish.GroupDocs)}}, (&recorder{}).record)
 		Expect(err).NotTo(HaveOccurred())
 		readme, err := os.ReadFile(filepath.Join(out, "README.md"))

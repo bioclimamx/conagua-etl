@@ -89,7 +89,7 @@ var _ = Describe("NationalParquetEntries", func() {
 		seedPower(db, ids)
 		seedNational(db, ids)
 		var err error
-		entries, err = publish.NationalParquetEntries(ctx, db)
+		entries, err = publish.NationalParquetEntries(ctx, db, testDatasetVersion)
 		Expect(err).NotTo(HaveOccurred())
 	})
 
@@ -118,7 +118,7 @@ var _ = Describe("NationalParquetEntries", func() {
 			spec := parquetSpecs[p]
 			perState := make([][][]string, len(nationalStates))
 			for i, st := range nationalStates {
-				stateEntries, err := publish.ParquetEntries(ctx, db, st)
+				stateEntries, err := publish.ParquetEntries(ctx, db, st, testDatasetVersion)
 				Expect(err).NotTo(HaveOccurred())
 				perState[i] = parquetTable(entryByPath(stateEntries, p), spec)
 			}
@@ -153,7 +153,7 @@ var _ = Describe("NationalParquetEntries", func() {
 
 	It("honours cancellation at write time", func() {
 		cancelCtx, cancel := context.WithCancel(ctx)
-		cancelable, err := publish.NationalParquetEntries(cancelCtx, db)
+		cancelable, err := publish.NationalParquetEntries(cancelCtx, db, testDatasetVersion)
 		Expect(err).NotTo(HaveOccurred())
 		cancel()
 		err = entryByPath(cancelable, "conagua/daily_observations.parquet").Write(io.Discard)

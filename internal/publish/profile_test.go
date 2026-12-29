@@ -41,7 +41,7 @@ func profileMeta() publish.ProfileMeta {
 			Ingest: []publish.IngestRunRef{{SnapshotDate: "2026-05-01"}, {SnapshotDate: "2026-06-08"}},
 			Power:  []publish.PowerRunRef{{RunLabel: "power-daily-1981-2026"}, {RunLabel: "power-monthly-1981-2010"}},
 		},
-		Dataset: publish.DatasetMetadata(time.Date(2026, 6, 8, 0, 0, 0, 0, time.UTC), ""),
+		Dataset: publish.DatasetMetadata(time.Date(2026, 6, 8, 0, 0, 0, 0, time.UTC), testDatasetVersion, ""),
 	}
 }
 

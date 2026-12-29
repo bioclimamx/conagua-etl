@@ -101,6 +101,7 @@ var _ = Describe("Run's docs group at the seam", func() {
 		GinkgoHelper()
 		out := filepath.Join(GinkgoT().TempDir(), name)
 		opts.OutDir = out
+		opts.DatasetVersion = testDatasetVersion
 		opts.ETLGitSHA = "abc123"
 		opts.Only = []string{"docs"}
 		opts.Now = func() time.Time { return now }
@@ -124,7 +125,7 @@ var _ = Describe("Run's docs group at the seam", func() {
 		Expect(files["DATA-DICTIONARY.json"]).To(ContainSubstring(`"doi": "` + doi + `"`))
 
 		bad := filepath.Join(GinkgoT().TempDir(), "bad")
-		_, err := publish.Run(context.Background(), db, publish.Options{OutDir: bad, DOI: "https://doi.org/" + doi}, nil)
+		_, err := publish.Run(context.Background(), db, publish.Options{OutDir: bad, DatasetVersion: testDatasetVersion, DOI: "https://doi.org/" + doi}, nil)
 		Expect(err).To(MatchError(ContainSubstring(`pass the bare DOI, "` + doi + `"`)))
 		Expect(bad).NotTo(BeAnExistingFile())
 	})

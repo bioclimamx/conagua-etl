@@ -76,7 +76,7 @@ var _ = Describe("conagua-etl publish interrupted mid-run", func() {
 		// The gate passed and the first archive was in flight: its units
 		// started landing, no artifact completed, and the archive's FAIL
 		// line carries the cancellation, as does the run-level error.
-		Expect(stderr).To(ContainSubstring("db=" + dbPath + " (read-only)  out=" + out + "  root=./snapshots  states=all  only=tabular,json  doi=none\n"))
+		Expect(stderr).To(ContainSubstring("db=" + dbPath + " (read-only)  out=" + out + "  root=./snapshots  states=all  only=tabular,json  dataset-version=0.1  doi=none\n"))
 		Expect(stderr).NotTo(ContainSubstring("gate FAIL"))
 		units := publishUnitLineRE.FindAllStringSubmatch(stderr, -1)
 		Expect(units).NotTo(BeEmpty())

@@ -128,7 +128,7 @@ var _ = Describe("the copy-built national archives", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(codesOf(states)).To(Equal([]string{"AGS", "YUC", "ZAC"}))
 		out = filepath.Join(GinkgoT().TempDir(), "publish")
-		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, Now: fixedClock, Only: []string{"tabular", "json"}}, nil)
+		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Now: fixedClock, Only: []string{"tabular", "json"}}, nil)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(report.Failed).To(BeZero())
 	})

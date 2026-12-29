@@ -266,7 +266,7 @@ var _ = Describe("Run when two state archives disagree on a shared cell's file",
 		// for, staged between the state loop and the national one.
 		tampered := []byte("tampered\n")
 		var original []byte
-		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, SnapshotRoot: root, Now: fixedClock},
+		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, SnapshotRoot: root, Now: fixedClock},
 			func(ev publish.ProgressEvent) {
 				rec.record(ev)
 				if ev.Artifact == "yuc-tabular.zip" && ev.Unit == "" && ev.Err == nil {

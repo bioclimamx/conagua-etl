@@ -26,11 +26,11 @@ import (
 // limit of 16, and no key-value metadata.
 const (
 	// parquetApplication and parquetLibrary make the footer's created_by
-	// the fixed string "conagua-etl version 0.1(build parquet-go-v0.32.0)"
-	// — the deposit's own version and the library pin, never a build
-	// hash or a timestamp. parquetLibrary is held to go.mod's require
-	// line by a lockstep spec, so a library bump cannot leave the string
-	// lying.
+	// "conagua-etl version <dataset version>(build parquet-go-v0.32.0)" —
+	// the deposit's own version and the library pin, never a build hash
+	// or a timestamp, so it is one string across a deposit.
+	// parquetLibrary is held to go.mod's require line by a lockstep spec,
+	// so a library bump cannot leave the string lying.
 	parquetApplication = "conagua-etl"
 	parquetLibrary     = "parquet-go-v0.32.0"
 
@@ -55,11 +55,12 @@ const (
 // Zstd is the compression: the best ratio of the codecs every mainstream
 // reader (Arrow, pandas, R arrow, DuckDB, Spark) opens natively, which
 // matters most for the wide daily tables that dominate the archive; the
-// level is the library's default (zstd SpeedDefault).
-func parquetWriterOptions(schema *parquet.Schema) []parquet.WriterOption {
+// level is the library's default (zstd SpeedDefault). datasetVersion is
+// the one per-deposit setting.
+func parquetWriterOptions(schema *parquet.Schema, datasetVersion string) []parquet.WriterOption {
 	return []parquet.WriterOption{
 		schema,
-		parquet.CreatedBy(parquetApplication, DatasetVersion, parquetLibrary),
+		parquet.CreatedBy(parquetApplication, datasetVersion, parquetLibrary),
 		parquet.Compression(&parquet.Zstd),
 		parquet.MaxRowsPerRowGroup(parquetRowGroupRows),
 	}
@@ -326,8 +327,8 @@ func scanQuery(ctx context.Context, db *sql.DB, q boundQuery, targets []any, yie
 // parquetRowGroupRows. The row set is never materialized. A source that
 // yields no row still produces a valid file — the schema and zero rows —
 // so an empty table is a readable, header-only file like its CSV twin.
-func writeParquet(ctx context.Context, w io.Writer, spec FileSpec, source rowSource) error {
-	config, err := parquet.NewWriterConfig(parquetWriterOptions(parquetSchema(spec))...)
+func writeParquet(ctx context.Context, w io.Writer, spec FileSpec, datasetVersion string, source rowSource) error {
+	config, err := parquet.NewWriterConfig(parquetWriterOptions(parquetSchema(spec), datasetVersion)...)
 	if err != nil {
 		return fmt.Errorf("writer config: %w", err)
 	}
@@ -363,11 +364,11 @@ func writeParquet(ctx context.Context, w io.Writer, spec FileSpec, source rowSou
 // file, lazy: rows are queried and streamed when the entry is written.
 // The error is not prefixed with the file — the entry path the zip
 // writer adds already names it.
-func parquetEntry(ctx context.Context, path string, spec FileSpec, rows rowSource) archive.Entry {
+func parquetEntry(ctx context.Context, path string, spec FileSpec, datasetVersion string, rows rowSource) archive.Entry {
 	return archive.Entry{
 		Path: path,
 		Write: func(w io.Writer) error {
-			return writeParquet(ctx, w, spec, rows)
+			return writeParquet(ctx, w, spec, datasetVersion, rows)
 		},
 	}
 }
@@ -385,8 +386,9 @@ func parquetPath(spec FileSpec) string {
 // combined/ folders (provenance/ stays CSV-only — a 1–3-row table earns
 // nothing from Parquet). The station and cell lists are read now; every
 // row set is queried at write time, so the single-connection DB is
-// touched by one entry at a time. Parquet files are not progress units.
-func ParquetEntries(ctx context.Context, db *sql.DB, st State) ([]archive.Entry, error) {
+// touched by one entry at a time. Every footer names datasetVersion.
+// Parquet files are not progress units.
+func ParquetEntries(ctx context.Context, db *sql.DB, st State, datasetVersion string) ([]archive.Entry, error) {
 	stations, err := loadStateStations(ctx, db, st)
 	if err != nil {
 		return nil, err
@@ -395,13 +397,14 @@ func ParquetEntries(ctx context.Context, db *sql.DB, st State) ([]archive.Entry,
 	if err != nil {
 		return nil, err
 	}
-	return parquetEntries(ctx, db, st, stations, cells), nil
+	return parquetEntries(ctx, db, st, datasetVersion, stations, cells), nil
 }
 
 // parquetEntries builds ParquetEntries' list from already-loaded station
 // and cell lists — parquetEntriesAt at the state's scope.
-func parquetEntries(ctx context.Context, db *sql.DB, st State, stations []stationRef, cells []string) []archive.Entry {
-	return parquetEntriesAt(ctx, db, stateScope(st), stations, cells)
+func parquetEntries(ctx context.Context, db *sql.DB, st State, datasetVersion string, stations []stationRef, cells []string,
+) []archive.Entry {
+	return parquetEntriesAt(ctx, db, stateScope(st), datasetVersion, stations, cells)
 }
 
 // parquetEntriesAt builds the ten per-table Parquet entries at sc from
@@ -414,7 +417,8 @@ func parquetEntries(ctx context.Context, db *sql.DB, st State, stations []statio
 // follow. At nationalScope the lists span every state, and the file is
 // the national table regenerated — never a concatenation of the
 // per-state files, which are not its shards.
-func parquetEntriesAt(ctx context.Context, db *sql.DB, sc scope, stations []stationRef, cells []string) []archive.Entry {
+func parquetEntriesAt(ctx context.Context, db *sql.DB, sc scope, datasetVersion string, stations []stationRef, cells []string,
+) []archive.Entry {
 	scopeQuery := func(query string) rowSource {
 		return querySource(db, boundQuery{query: query, args: sc.args()})
 	}
@@ -433,7 +437,7 @@ func parquetEntriesAt(ctx context.Context, db *sql.DB, sc scope, stations []stat
 		return querySource(db, queries...)
 	}
 	table := func(spec FileSpec, rows rowSource) archive.Entry {
-		return parquetEntry(ctx, parquetPath(spec), spec, rows)
+		return parquetEntry(ctx, parquetPath(spec), spec, datasetVersion, rows)
 	}
 
 	entries := []archive.Entry{

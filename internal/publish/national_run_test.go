@@ -102,6 +102,7 @@ var _ = Describe("Run with the deposit-wide groups", func() {
 		if opts.Now == nil {
 			opts.Now = fixedClock
 		}
+		opts.DatasetVersion = testDatasetVersion
 		return publish.Run(ctx, db, opts, rec.record)
 	}
 
@@ -142,7 +143,7 @@ var _ = Describe("Run with the deposit-wide groups", func() {
 
 		// The Parquet archive is the ten national files, each the entry's
 		// own bytes.
-		parquet, err := publish.NationalParquetEntries(ctx, db)
+		parquet, err := publish.NationalParquetEntries(ctx, db, testDatasetVersion)
 		Expect(err).NotTo(HaveOccurred())
 		names, contents := zipContents(filepath.Join(out, "national-parquet.zip"))
 		Expect(names).To(Equal(entryPaths(parquet)))
@@ -278,7 +279,7 @@ var _ = Describe("Run with the deposit-wide groups", func() {
 
 	It("refuses the raw group before anything is written when the snapshot directory is missing, naming the path and --root", func() {
 		empty := GinkgoT().TempDir()
-		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, SnapshotRoot: empty, Now: fixedClock}, rec.record)
+		report, err := publish.Run(ctx, db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, SnapshotRoot: empty, Now: fixedClock}, rec.record)
 		Expect(err).To(MatchError(ContainSubstring("snapshot directory " + filepath.Join(empty, "conagua-raw", "2026-06-08") + " does not exist")))
 		Expect(err).To(MatchError(ContainSubstring("--root")))
 		Expect(report.SnapshotDate).To(Equal("2026-06-08"))
@@ -288,7 +289,7 @@ var _ = Describe("Run with the deposit-wide groups", func() {
 		Expect(os.IsNotExist(statErr)).To(BeTrue())
 
 		// Without the raw group the directory is never consulted.
-		report, err = publish.Run(ctx, db, publish.Options{OutDir: out, SnapshotRoot: empty, Now: fixedClock,
+		report, err = publish.Run(ctx, db, publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, SnapshotRoot: empty, Now: fixedClock,
 			Only: []string{"tabular", "national-sqlite"}}, nil)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(report.Failed).To(BeZero())

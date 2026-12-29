@@ -147,7 +147,7 @@ var _ = Describe("The national scope", func() {
 		insertStationCell(db, ids["conv/32001"], "32.0N/99.0000W", 1.0)
 		_, err := publish.NationalCellIDs(ctx, db)
 		Expect(err).To(MatchError(`list cells of all states: cell_id "32.0N/99.0000W" is not a POWER cell key`))
-		_, err = publish.NationalParquetEntries(ctx, db)
+		_, err = publish.NationalParquetEntries(ctx, db, testDatasetVersion)
 		Expect(err).To(MatchError(`list cells of all states: cell_id "32.0N/99.0000W" is not a POWER cell key`))
 	})
 

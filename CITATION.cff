@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "bioclimamx/conagua-etl"
-version: "v0.1.1"
-date-released: 2026-09-17
-doi: 10.5281/zenodo.22803538
+version: "v0.1.2"
+date-released: 2026-12-29
+doi: 10.5281/zenodo.22803537
 license: MIT
 repository-code: "https://github.com/bioclimamx/conagua-etl"
 type: software

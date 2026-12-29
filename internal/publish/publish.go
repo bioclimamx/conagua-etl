@@ -35,6 +35,13 @@ type Options struct {
 	// ETLGitSHA is stamped into manifest.json and every profile's meta
 	// block ("" when the build carried no VCS metadata).
 	ETLGitSHA string
+	// DatasetVersion is the version of the dataset this deposit is, such
+	// as 0.1.1. It is stated by every metadata artifact, the suggested
+	// citation every profile carries, and every Parquet file's created_by.
+	// Required, with no default: Run refuses a value
+	// ValidateDatasetVersion rejects — the empty one included — before
+	// anything is read or written.
+	DatasetVersion string
 	// DOI is the deposit's DOI — the one reserved on the Zenodo draft the
 	// deposit is uploaded to — or "" for none. It is rendered into the
 	// suggested citation, CITATION.cff, manifest.json and every profile;
@@ -216,6 +223,9 @@ func Run(ctx context.Context, db *sql.DB, opts Options, progress ProgressFunc) (
 	if opts.OutDir == "" {
 		return nil, errors.New("publish: OutDir is required")
 	}
+	if err := ValidateDatasetVersion(opts.DatasetVersion); err != nil {
+		return nil, fmt.Errorf("publish: %w", err)
+	}
 	if err := ValidateDOI(opts.DOI); err != nil {
 		return nil, fmt.Errorf("publish: %w", err)
 	}
@@ -297,7 +307,7 @@ func Run(ctx context.Context, db *sql.DB, opts Options, progress ProgressFunc) (
 
 	b := &build{
 		ctx: ctx, db: db, opts: opts, snapshot: snapshot, snapshotDate: snapshotDate, runs: runs,
-		meta: newProfileMeta(opts.ETLGitSHA, snapshot, runs, opts.DOI), tmpDir: tmpDir, progress: progress, report: report,
+		meta: newProfileMeta(opts.ETLGitSHA, snapshot, runs, opts.DatasetVersion, opts.DOI), tmpDir: tmpDir, progress: progress, report: report,
 		built: map[Group][]StateArchive{}, failed: map[Group][]State{},
 	}
 	stateGroups, nationalGroups, docs := splitGroups(groups)
@@ -472,7 +482,7 @@ func (b *build) nationalEntries(g Group, name string, onUnit UnitFunc) (*assembl
 		}
 		return &assembly{entries: n.Entries, units: n.Units, release: n.Close}, nil
 	case GroupNationalParquet:
-		entries, err := NationalParquetEntries(b.ctx, b.db)
+		entries, err := NationalParquetEntries(b.ctx, b.db, b.meta.Dataset.Version)
 		if err != nil {
 			return nil, err
 		}
@@ -822,7 +832,8 @@ func verifyOutDir(dir string, sums []archive.Checksum) (int, error) {
 // while the Parquet files, each one streaming query over rows the CSV
 // twins already counted, do not — and units is how many of those there
 // are: the Total the first unit event must already carry.
-func TabularEntries(ctx context.Context, db *sql.DB, st State, runs Runs, tmpDir string, onUnit UnitFunc,
+// datasetVersion is the version the Parquet footers name.
+func TabularEntries(ctx context.Context, db *sql.DB, st State, runs Runs, datasetVersion, tmpDir string, onUnit UnitFunc,
 ) (entries []archive.Entry, units int, err error) {
 	stations, err := loadStateStations(ctx, db, st)
 	if err != nil {
@@ -835,7 +846,7 @@ func TabularEntries(ctx context.Context, db *sql.DB, st State, runs Runs, tmpDir
 	conagua, conaguaUnits := conaguaEntries(ctx, db, st, stations, onUnit)
 	nasaPower, powerUnits := powerEntries(ctx, db, st, cells, onUnit)
 	combined, combinedUnits := combinedEntries(ctx, db, st, stations, onUnit)
-	parquet := parquetEntries(ctx, db, st, stations, cells)
+	parquet := parquetEntries(ctx, db, st, datasetVersion, stations, cells)
 	stateDB := unitList{onUnit: onUnit}
 	dbEntry := StateDBEntry(ctx, db, st, tmpDir)
 	stateDB.add(dbEntry.Path, dbEntry.Write)

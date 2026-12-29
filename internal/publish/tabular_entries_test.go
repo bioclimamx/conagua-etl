@@ -56,14 +56,14 @@ var _ = Describe("TabularEntries with the Parquet twins and the state database",
 	})
 
 	tabularOnly := func(states ...string) publish.Options {
-		return publish.Options{OutDir: out, Now: fixedClock, Only: []string{"tabular"}, States: states}
+		return publish.Options{OutDir: out, DatasetVersion: testDatasetVersion, Now: fixedClock, Only: []string{"tabular"}, States: states}
 	}
 
 	It("lists exactly the union of the six builders' entries, Path-sorted across .csv, .parquet, and .db names, each Parquet twin beside its CSV, the database one unit", func() {
 		runs, err := publish.LoadRuns(ctx, db)
 		Expect(err).NotTo(HaveOccurred())
 		tmpDir := GinkgoT().TempDir()
-		entries, units, err := publish.TabularEntries(ctx, db, yucatan, runs, tmpDir, nil)
+		entries, units, err := publish.TabularEntries(ctx, db, yucatan, runs, testDatasetVersion, tmpDir, nil)
 		Expect(err).NotTo(HaveOccurred())
 
 		var paths, wantPaths []string

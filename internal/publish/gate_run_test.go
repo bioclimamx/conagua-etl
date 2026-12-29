@@ -95,6 +95,7 @@ var _ = Describe("Run behind the gate", func() {
 	run := func(opts publish.Options) (*publish.Report, error) {
 		opts.OutDir = out
 		opts.Now = fixedClock
+		opts.DatasetVersion = testDatasetVersion
 		return publish.Run(context.Background(), db, opts, rec.record)
 	}
 
@@ -272,6 +273,7 @@ var _ = Describe("Run with the docs group", func() {
 		if opts.ETLGitSHA == "" {
 			opts.ETLGitSHA = "abc123"
 		}
+		opts.DatasetVersion = testDatasetVersion
 		return publish.Run(context.Background(), db, opts, rec.record)
 	}
 
@@ -292,7 +294,7 @@ var _ = Describe("Run with the docs group", func() {
 		var buf bytes.Buffer
 		Expect(publish.RenderQA(&buf, q, publish.ProfileMeta{
 			SchemaVersion: schema.Version, ETLGitSHA: "abc123", SnapshotDate: "2026-06-08",
-			Runs: runs, Dataset: publish.DatasetMetadata(seededSnapshot, ""),
+			Runs: runs, Dataset: publish.DatasetMetadata(seededSnapshot, testDatasetVersion, ""),
 		})).To(Succeed())
 		return buf.Bytes()
 	}
