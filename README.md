@@ -245,7 +245,7 @@ records the release commit and a clean tree, and attaches the archives and
 
 If you use this software, please cite the archived release:
 
-> Trinidad, P. (2026). *bioclimamx/conagua-etl: v0.1.1* (Version v0.1.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.22803538
+> Trinidad, P. (2026). *bioclimamx/conagua-etl* (Version v0.1.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25770110
 
 If you use the dataset it produces, cite the dataset record instead:
 
